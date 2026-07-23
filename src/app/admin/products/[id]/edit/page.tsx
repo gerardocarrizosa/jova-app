@@ -111,13 +111,29 @@ function EditProduct() {
     if (!file) return;
 
     setUploading(true);
-    const toastId = toast.loading("Subiendo imagen…");
+    const toastId = toast.loading("Preparando subida…");
     try {
-      const formData = new FormData();
-      formData.append("file", file);
+      const { uploadUrl, path } = await apiClient.post<{
+        uploadUrl: string;
+        path: string;
+      }>(`/products/${productId}/images/upload-url`, {
+        originalName: file.name,
+        contentType: file.type,
+      });
+
+      toast.loading("Subiendo imagen…", { id: toastId });
+      const uploadRes = await fetch(uploadUrl, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      });
+      if (!uploadRes.ok) {
+        throw new Error("Falló la subida al almacenamiento");
+      }
+
       const updated = await apiClient.post<ProductView>(
         `/products/${productId}/images`,
-        formData,
+        { path },
       );
       toast.success("Imagen subida", { id: toastId });
       setProduct(updated);
